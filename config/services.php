@@ -45,4 +45,8 @@ return [
         'script' => env('DEPLOY_WEBHOOK_SCRIPT', base_path('deploy.sh')),
     ],
 
+    'contacto' => [
+        'to' => env('CONTACTO_EMAIL', 'corporativogce@gmail.com'),
+    ],
+
 ];

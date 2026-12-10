@@ -111,3 +111,53 @@ is not an allowed source`.
 Si se regenera o resetea ese archivo de Mailu, hay que volver a agregar
 `'unsafe-eval'` al `script-src` y recargar: `docker exec mailu_front_1
 nginx -s reload`.
+
+## 6. Correo del formulario de contacto (home)
+
+El formulario "Enviar consulta" de la home ya no usa FormSubmit.co (fallaba
+silenciosamente porque nunca se activo esa casilla con ese proveedor).
+Ahora lo maneja `ContactoController@enviar` (`POST /contacto`), que manda
+un correo real via `Mail::to(config('services.contacto.to'))` (variable
+`CONTACTO_EMAIL`, por defecto `corporativogce@gmail.com`).
+
+En produccion el `.env` trae `MAIL_MAILER=log` por defecto -- hay que
+configurarlo para que realmente envie, apuntando al SMTP de Mailu que ya
+corre en el mismo servidor "mail":
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=587
+MAIL_USERNAME=<una_casilla_del_dominio>
+MAIL_PASSWORD=<su_contraseña>
+MAIL_FROM_ADDRESS=<esa_casilla>
+MAIL_FROM_NAME="GCE"
+```
+
+(Crear una casilla dedicada en Mailu si no hay una apta para enviar, ej.
+`noreply@gce.com.py`.) Despues `php artisan config:clear` (o `config:cache`
+de nuevo si estaba cacheado).
+
+El form ya no necesita `https://formsubmit.co` en el `form-action` del CSP
+de Mailu (seccion 5) -- se puede sacar la proxima vez que se edite ese
+archivo; dejarlo no rompe nada.
+
+## 7. Certificado SSL de gce.com.py (vencio 8-dic-2026, corregido)
+
+El certificado de Let's Encrypt vencio porque el `webroot_path` de certbot
+(`/etc/letsencrypt/renewal/gce.com.py.conf`) apuntaba a la carpeta del
+sitio estatico viejo (`/home/gce/htdocs/gce.com.py`), abandonada desde la
+migracion a Laravel, en vez de a `/home/gce/htdocs/gce-web/public` (la que
+realmente sirve nginx). El challenge HTTP-01 devolvia 404 siempre y la
+renovacion automatica (`certbot.timer`, activo, corre 2x/dia) fallaba en
+silencio desde la migracion.
+
+Corregido:
+- `webroot_path` y `webroot_map` actualizados a `/home/gce/htdocs/gce-web/public`.
+- Creado `/etc/letsencrypt/renewal-hooks/deploy/gce.sh` (no existia ninguno
+  para este dominio) que copia el cert renovado a
+  `/mailu/certs/gce.com.py.{crt,key}` y reinicia `mailu_front_1` -- mismo
+  patron que ya usaba `consultas.sh` para `consultas.gce.com.py`.
+
+Con esto la proxima renovacion automatica (cert emitido 9-dic-2026, vence
+9-mar-2027) deberia funcionar sola.

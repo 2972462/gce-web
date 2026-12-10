@@ -502,52 +502,59 @@
         <div class="bg-slate-50 rounded-3xl border border-slate-200 p-8">
             <h3 class="font-bold text-slate-900 mb-6">Enviar consulta</h3>
 
-            @if (request()->query('enviado'))
+            @if (session('contacto_enviado'))
                 <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                     ¡Gracias! Tu consulta fue enviada correctamente. Te vamos a responder a la brevedad.
                 </div>
             @endif
 
-            <form action="https://formsubmit.co/corporativogce@gmail.com" method="POST" class="space-y-5">
-                <input type="hidden" name="_subject" value="Nueva consulta desde gce.com.py">
-                <input type="hidden" name="_captcha" value="true">
-                <input type="text" name="_honey" style="display:none">
-                <input type="hidden" name="_template" value="table">
-                <input type="hidden" name="_next" value="https://gce.com.py/?enviado=1">
+            <form id="home-contacto-form" method="POST" action="{{ route('publico.contacto.enviar') }}" class="space-y-5">
+                @csrf
+                <input type="text" name="sitio_web" tabindex="-1" autocomplete="off" style="display:none">
+                <input type="hidden" name="recaptcha_token" id="home-contacto-recaptcha-token">
 
                 <div class="grid sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nombre</label>
-                        <input type="text" name="nombre" placeholder="Su nombre completo" required
+                        <input type="text" name="nombre" value="{{ old('nombre') }}" placeholder="Su nombre completo" required
                                class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                        @error('nombre')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">Institución / Empresa</label>
-                        <input type="text" name="empresa" placeholder="Nombre de la organización"
+                        <input type="text" name="empresa" value="{{ old('empresa') }}" placeholder="Nombre de la organización"
                                class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
                     </div>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Correo electrónico</label>
-                    <input type="email" name="email" placeholder="correo@institución.com" required
+                    <input type="email" name="email" value="{{ old('email') }}" placeholder="correo@institución.com" required
                            class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                    @error('email')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tipo de consulta</label>
                     <select name="tipo_consulta" class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
                         <option value="">Seleccionar...</option>
-                        <option>Cotización — CCTV y Videovigilancia</option>
-                        <option>Cotización — Desarrollo de Software</option>
-                        <option>Cotización — Insumos de Oficina</option>
-                        <option>Consulta sobre licitaciones</option>
-                        <option>Soporte técnico</option>
-                        <option>Otro</option>
+                        <option @selected(old('tipo_consulta') === 'Cotización — CCTV y Videovigilancia')>Cotización — CCTV y Videovigilancia</option>
+                        <option @selected(old('tipo_consulta') === 'Cotización — Desarrollo de Software')>Cotización — Desarrollo de Software</option>
+                        <option @selected(old('tipo_consulta') === 'Cotización — Insumos de Oficina')>Cotización — Insumos de Oficina</option>
+                        <option @selected(old('tipo_consulta') === 'Consulta sobre licitaciones')>Consulta sobre licitaciones</option>
+                        <option @selected(old('tipo_consulta') === 'Soporte técnico')>Soporte técnico</option>
+                        <option @selected(old('tipo_consulta') === 'Otro')>Otro</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Mensaje</label>
                     <textarea name="mensaje" rows="4" placeholder="Describa su necesidad o consulta..." required
-                              class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"></textarea>
+                              class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">{{ old('mensaje') }}</textarea>
+                    @error('mensaje')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <button type="submit" class="w-full px-6 py-3.5 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition">
@@ -652,6 +659,17 @@
             grecaptcha.ready(function () {
                 grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', { action: 'consulta_ruc' }).then(function (token) {
                     document.getElementById('home-recaptcha-token').value = token;
+                    form.submit();
+                });
+            });
+        });
+
+        document.getElementById('home-contacto-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const form = this;
+            grecaptcha.ready(function () {
+                grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', { action: 'contacto' }).then(function (token) {
+                    document.getElementById('home-contacto-recaptcha-token').value = token;
                     form.submit();
                 });
             });
