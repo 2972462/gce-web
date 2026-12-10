@@ -501,6 +501,13 @@
 
         <div class="bg-slate-50 rounded-3xl border border-slate-200 p-8">
             <h3 class="font-bold text-slate-900 mb-6">Enviar consulta</h3>
+
+            @if (request()->query('enviado'))
+                <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    ¡Gracias! Tu consulta fue enviada correctamente. Te vamos a responder a la brevedad.
+                </div>
+            @endif
+
             <form action="https://formsubmit.co/corporativogce@gmail.com" method="POST" class="space-y-5">
                 <input type="hidden" name="_subject" value="Nueva consulta desde gce.com.py">
                 <input type="hidden" name="_captcha" value="true">
@@ -542,8 +549,6 @@
                     <textarea name="mensaje" rows="4" placeholder="Describa su necesidad o consulta..." required
                               class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"></textarea>
                 </div>
-
-                <div class="g-recaptcha" data-sitekey="6Lfv14UsAAAAAMyy5ERbsmgShEbT0tvKMHdnebgf"></div>
 
                 <button type="submit" class="w-full px-6 py-3.5 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition">
                     Enviar consulta
