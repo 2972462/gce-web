@@ -122,21 +122,49 @@ un correo real via `Mail::to(config('services.contacto.to'))` (variable
 
 En produccion el `.env` trae `MAIL_MAILER=log` por defecto -- hay que
 configurarlo para que realmente envie, apuntando al SMTP de Mailu que ya
-corre en el mismo servidor "mail":
+corre en el mismo servidor "mail". Configuracion real que quedo probada
+y funcionando (9-dic-2026):
 
 ```
 MAIL_MAILER=smtp
-MAIL_HOST=127.0.0.1
-MAIL_PORT=587
-MAIL_USERNAME=<una_casilla_del_dominio>
-MAIL_PASSWORD=<su_contraseña>
-MAIL_FROM_ADDRESS=<esa_casilla>
+MAIL_SCHEME=smtps
+MAIL_HOST=mail.gce.com.py
+MAIL_PORT=465
+MAIL_USERNAME=noreply@gce.com.py
+MAIL_PASSWORD=<generada con: openssl rand -base64 24>
+MAIL_FROM_ADDRESS="noreply@gce.com.py"
 MAIL_FROM_NAME="GCE"
 ```
 
-(Crear una casilla dedicada en Mailu si no hay una apta para enviar, ej.
-`noreply@gce.com.py`.) Despues `php artisan config:clear` (o `config:cache`
-de nuevo si estaba cacheado).
+Detalles importantes de por que es *exactamente* esta combinacion y no
+otra (se descartaron varias por el camino):
+
+- **Puerto 465, no 587.** El nginx de `mailu_front_1` (el que atiende los
+  puertos de correo publicamente) nunca quedo configurado para escuchar
+  en 587 -- `docker exec mailu_front_1 awk '$4=="0A" {print $2}' /proc/net/tcp`
+  no lo lista. Si en el futuro se agrega soporte a 587 en Mailu, ahi si
+  se podria usar `MAIL_SCHEME=null` + `MAIL_PORT=587` (STARTTLS) en vez
+  de SMTPS implicito.
+- **Host `mail.gce.com.py`, no la IP.** Conectando por la IP publica
+  (`64.23.176.222`) el TLS falla: `Peer certificate subjectAltName did
+  not match expected name`, porque el certificado de Mailu es para el
+  hostname, no para la IP.
+- **Casilla dedicada `noreply@gce.com.py`**, creada con:
+  `docker exec mailu_admin_1 flask mailu user noreply gce.com.py '<password>'`.
+- Hubo que abrir en ufw los puertos 465 y 587 sin restringirlos a `lo`
+  (antes solo estaban `ALLOW IN Anywhere on lo`, pero el host no logra
+  conectarse a su propia IP publica en esos puertos via loopback en este
+  entorno -- `sudo ufw allow 465/tcp` y `sudo ufw allow 587/tcp`). Es un
+  cambio razonable para un mail server real (clientes de correo externos
+  tambien se conectan a esos puertos), no es un riesgo nuevo.
+
+Despues de cualquier cambio en el `.env`: `php artisan config:clear` (o
+`config:cache` de nuevo si estaba cacheado). Para probar sin pasar por el
+formulario web:
+
+```
+php artisan tinker --execute="Mail::raw('prueba', function(\$m){ \$m->to('corporativogce@gmail.com')->subject('Prueba SMTP'); });"
+```
 
 El form ya no necesita `https://formsubmit.co` en el `form-action` del CSP
 de Mailu (seccion 5) -- se puede sacar la proxima vez que se edite ese
